@@ -920,9 +920,21 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
             </section>
           </div>
         ) : activeNav === "Redovni" ? (
-          <MonthlyExpenses view="fixed" items={recurringItems} onItemsChange={setRecurringItems} onPaid={(transaction) => setTransactions((current) => [transaction, ...current])} onPaymentReset={(id) => setTransactions((current) => current.filter((transaction) => transaction.id !== id))} />
+          <MonthlyExpenses view="fixed" items={recurringItems} onItemsChange={setRecurringItems} onPaid={(transaction, nlb) => {
+            setTransactions((current) => [transaction, ...current]);
+            setBudget((current) => ({ ...current, nlb }));
+          }} onPaymentReset={(id, nlb) => {
+            setTransactions((current) => current.filter((transaction) => transaction.id !== id));
+            if (nlb !== null) setBudget((current) => ({ ...current, nlb }));
+          }} />
         ) : activeNav === "Pretplate" ? (
-          <MonthlyExpenses view="subscription" items={recurringItems} onItemsChange={setRecurringItems} onPaid={(transaction) => setTransactions((current) => [transaction, ...current])} onPaymentReset={(id) => setTransactions((current) => current.filter((transaction) => transaction.id !== id))} />
+          <MonthlyExpenses view="subscription" items={recurringItems} onItemsChange={setRecurringItems} onPaid={(transaction, nlb) => {
+            setTransactions((current) => [transaction, ...current]);
+            setBudget((current) => ({ ...current, nlb }));
+          }} onPaymentReset={(id, nlb) => {
+            setTransactions((current) => current.filter((transaction) => transaction.id !== id));
+            if (nlb !== null) setBudget((current) => ({ ...current, nlb }));
+          }} />
         ) : (
           <BankAccounts accounts={bankAccounts} setAccounts={setBankAccounts} onOtpTransfer={(otp) => {
             setBudget((current) => ({ ...current, otp }));

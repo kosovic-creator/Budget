@@ -293,11 +293,17 @@ export async function payRecurringItem(id: string) {
     if (!item) return { success: false as const, message: "Mjesečna stavka nije pronađena." };
     const currentCycle = getBudgetCycle();
     if (item.paidCycle === currentCycle) return { success: false as const, message: "Ovaj trošak je već plaćen u tekućem periodu." };
-    const [transaction] = await prisma.$transaction([
-      prisma.transaction.create({ data: { id: recurringPaymentId(id, currentCycle), title: item.name, amount: item.amount, type: "EXPENSE", category: "REGULAR" } }),
-      prisma.recurringItem.update({ where: { id }, data: { paid: true, paidCycle: currentCycle } }),
-    ]);
-    return { success: true as const, itemId: item.id, transaction: serializeTransaction(transaction) };
+    const result = await prisma.$transaction(async (tx) => {
+      const transaction = await tx.transaction.create({ data: { id: recurringPaymentId(id, currentCycle), title: item.name, amount: item.amount, type: "EXPENSE", category: "REGULAR" } });
+      await tx.recurringItem.update({ where: { id }, data: { paid: true, paidCycle: currentCycle } });
+      const budget = await tx.budgetSettings.upsert({
+        where: { id: "default" },
+        create: { id: "default", nlb: (-Number(item.amount)).toFixed(2) },
+        update: { nlb: { decrement: item.amount } },
+      });
+      return { transaction, nlb: Number(budget.nlb) };
+    });
+    return { success: true as const, itemId: item.id, transaction: serializeTransaction(result.transaction), nlb: result.nlb };
   } catch (error) {
     console.error("Neuspješno evidentiranje plaćanja.", error);
     return { success: false as const, message: "Plaćanje nije evidentirano." };
@@ -315,14 +321,28 @@ export async function resetRecurringPayment(id: string) {
   const cycle = getBudgetCycle();
   const transactionId = recurringPaymentId(id, cycle);
   try {
-    const removed = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       await tx.recurringItem.update({
         where: { id, paidCycle: cycle },
         data: { paid: false, paidCycle: null },
       });
-      return tx.transaction.deleteMany({ where: { id: transactionId } });
+      const transaction = await tx.transaction.findUnique({ where: { id: transactionId } });
+      const removed = await tx.transaction.deleteMany({ where: { id: transactionId } });
+      let nlb: number | null = null;
+      if (removed.count > 0) {
+        const amount = transaction ? Number(transaction.amount) : null;
+        if (amount !== null) {
+          const budget = await tx.budgetSettings.upsert({
+            where: { id: "default" },
+            create: { id: "default", nlb: amount.toFixed(2) },
+            update: { nlb: { increment: amount } },
+          });
+          nlb = Number(budget.nlb);
+        }
+      }
+      return { removed, nlb };
     });
-    return { success: true as const, transactionId, removedTransaction: removed.count > 0 };
+    return { success: true as const, transactionId, removedTransaction: result.removed.count > 0, nlb: result.nlb };
   } catch (error) {
     console.error("Neuspješno poništavanje plaćanja.", error);
     return { success: false as const, message: "Plaćanje nije poništeno. Osvježite stranicu i pokušajte ponovo." };

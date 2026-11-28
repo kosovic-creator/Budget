@@ -11,8 +11,8 @@ interface MonthlyExpensesProps {
   view: RecurringItemKind;
   items: RecurringItem[];
   onItemsChange: (items: RecurringItem[]) => void;
-  onPaid: (transaction: Transaction) => void;
-  onPaymentReset: (transactionId: string) => void;
+  onPaid: (transaction: Transaction, nlb: number) => void;
+  onPaymentReset: (transactionId: string, nlb: number | null) => void;
 }
 
 function formatMoney(value: number) {
@@ -56,7 +56,7 @@ export default function MonthlyExpenses({ view, items, onItemsChange, onPaid, on
     setMessage("");
     const result = await payRecurringItem(item.id);
     if (result.success) {
-      onPaid(result.transaction);
+      onPaid(result.transaction, result.nlb);
       onItemsChange(items.map((entry) => entry.id === result.itemId ? { ...entry, paid: true } : entry));
       setMessage(`Trošak „${item.name}“ je evidentiran kao odliv.`);
     } else setMessage(result.message);
@@ -73,7 +73,7 @@ export default function MonthlyExpenses({ view, items, onItemsChange, onPaid, on
         return;
       }
       onItemsChange(items.map((entry) => entry.id === item.id ? { ...entry, paid: false } : entry));
-      onPaymentReset(result.transactionId);
+      onPaymentReset(result.transactionId, result.nlb);
       setMessage(result.removedTransaction
         ? "Plaćanje je poništeno."
         : "Stavka je vraćena na „Plati“. Raniji zapis provjerite u Posljednjim transakcijama.");
