@@ -191,6 +191,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
   const [quickBalanceValue, setQuickBalanceValue] = useState("");
   const [editingLimitField, setEditingLimitField] = useState<"household" | "personal" | null>(null);
   const [limitValue, setLimitValue] = useState("");
+  const [allocateSurplusOpen, setAllocateSurplusOpen] = useState(false);
 
   function toggleQuickBalanceEditor(field: "otp" | "cash" | "nlb", currentValue: number) {
     if (quickBalanceField === field) {
@@ -407,6 +408,63 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
       - (settings.household - householdSpent) - (settings.personal - personalSpent)) * 100) / 100;
   }
   const availableAfterPlans = afterPlans(budget);
+
+  async function allocateSurplus(field: "household" | "personal") {
+    if (budgetSaving || availableAfterPlans <= 0) return;
+    const cents = Math.round(availableAfterPlans * 100);
+    const next = {
+      ...budget,
+      [field]: (Math.round(budget[field] * 100) + cents) / 100,
+    };
+
+    setBudgetSaving(true);
+    setBudgetMessage("");
+    try {
+      const result = await saveBudget(next);
+      if (!result.success) {
+        setBudgetMessage(result.message);
+        return;
+      }
+      setBudget(next);
+      setAllocateSurplusOpen(false);
+      setBudgetMessage(`Višak od ${formatMoney(availableAfterPlans)} € je dodat ${field === "household" ? "kućnim" : "ličnim"} troškovima.`);
+    } catch {
+      setBudgetMessage("Višak nije dodan mjesečnom limitu. Pokušajte ponovo.");
+    } finally {
+      setBudgetSaving(false);
+    }
+  }
+
+  async function reduceLimitForDeficit(field: "household" | "personal") {
+    if (budgetSaving || availableAfterPlans >= 0) return;
+    const centsToRemove = Math.round(Math.abs(availableAfterPlans) * 100);
+    const currentCents = Math.round(budget[field] * 100);
+    if (centsToRemove > currentCents) {
+      setBudgetMessage(`Limit za ${field === "household" ? "kućne" : "lične"} troškove ne može biti niži od nule.`);
+      return;
+    }
+    const next = {
+      ...budget,
+      [field]: (currentCents - centsToRemove) / 100,
+    };
+
+    setBudgetSaving(true);
+    setBudgetMessage("");
+    try {
+      const result = await saveBudget(next);
+      if (!result.success) {
+        setBudgetMessage(result.message);
+        return;
+      }
+      setBudget(next);
+      setAllocateSurplusOpen(false);
+      setBudgetMessage(`Manjak od ${formatMoney(Math.abs(availableAfterPlans))} € je oduzet od ${field === "household" ? "kućnih" : "ličnih"} troškova.`);
+    } catch {
+      setBudgetMessage("Manjak nije oduzet mjesečnom limitu. Pokušajte ponovo.");
+    } finally {
+      setBudgetSaving(false);
+    }
+  }
 
   function applyUpdatedLimits(limits: { household: number; personal: number } | null) {
     if (!limits) return;
@@ -668,7 +726,23 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
           <div className="mx-auto max-w-[1440px] px-4 py-4 sm:px-5 md:px-8 md:py-7 lg:px-10">
             <section id="overview" className="grid grid-cols-2 gap-3 md:gap-4">
               <SummaryCard featured title="Ukupno stanje" value={`${totalBalance < 0 ? "−" : ""}${formatMoney(totalBalance)} €`} icon={<WalletCards size={18} />} tone="dark" trend="OTP + NLB + keš + dodaci − preostali mjesečni troškovi" />
-              <SummaryCard featured title="Slobodno" value={`${availableAfterPlans < 0 ? "−" : ""}${formatMoney(availableAfterPlans)} €`} icon={<Target size={18} />} tone={availableAfterPlans < 0 ? "danger" : availableAfterPlans === 0 ? "success" : "info"} trend="Ukupno stanje − očekivani troškovi − kućni i lični limit" />
+              <SummaryCard featured title="Slobodno" value={`${availableAfterPlans < 0 ? "−" : ""}${formatMoney(availableAfterPlans)} €`} icon={<Target size={18} />} tone={availableAfterPlans < 0 ? "danger" : availableAfterPlans === 0 ? "success" : "info"} trend="Ukupno stanje − očekivani troškovi − kućni i lični limit"
+                onClick={availableAfterPlans !== 0 ? () => setAllocateSurplusOpen((open) => !open) : undefined}
+                expanded={availableAfterPlans !== 0 ? allocateSurplusOpen : undefined}
+                editor={availableAfterPlans !== 0 && allocateSurplusOpen ? (
+                  <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3">
+                    <p className="text-sm font-bold text-blue-950">
+                      {availableAfterPlans > 0
+                        ? `Dodati višak od ${formatMoney(availableAfterPlans)} €?`
+                        : `Oduzeti manjak od ${formatMoney(Math.abs(availableAfterPlans))} €?`}
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <button type="button" disabled={budgetSaving} onClick={() => availableAfterPlans > 0 ? allocateSurplus("household") : reduceLimitForDeficit("household")} className="min-h-11 rounded-xl bg-blue-700 px-2 text-xs font-bold text-white disabled:opacity-50">Kućni troškovi</button>
+                      <button type="button" disabled={budgetSaving} onClick={() => availableAfterPlans > 0 ? allocateSurplus("personal") : reduceLimitForDeficit("personal")} className="min-h-11 rounded-xl bg-blue-700 px-2 text-xs font-bold text-white disabled:opacity-50">Lični troškovi</button>
+                    </div>
+                    <button type="button" disabled={budgetSaving} onClick={() => setAllocateSurplusOpen(false)} className="mt-2 min-h-10 w-full rounded-xl border border-blue-200 bg-white px-2 text-xs font-bold text-blue-950 disabled:opacity-50">Otkaži</button>
+                  </div>
+                ) : undefined} />
               {editingBudget && (
                 <section aria-label="Unos stanja i plana" className="col-span-2 min-w-0 space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 md:p-6">
                   <div className="grid gap-3 border-t border-[#e7e8ea] pt-4 md:grid-cols-2">
