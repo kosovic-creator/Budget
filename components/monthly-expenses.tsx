@@ -84,17 +84,14 @@ export default function MonthlyExpenses({ view, items, onItemsChange, onPaid, on
     }
   }
 
-  const title = view === "fixed" ? "Redovni" : "Pretplate";
-
   return (
     <section className="mx-auto max-w-[1440px] px-4 py-4 sm:px-5 md:px-8 md:py-7 lg:px-10">
       {confirmation}
       <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(24,24,27,0.035)] md:p-6">
         <div className="flex flex-col gap-3 min-[390px]:flex-row min-[390px]:items-center min-[390px]:justify-between">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-zinc-900">{title}</h2>
-            <p className="mt-1 text-sm leading-6 text-zinc-500">{view === "fixed" ? "Unesite redovne mjesečne obaveze i evidentirajte plaćanje." : "Unesite sve aktivne mjesečne pretplate."}</p>
-          </div>
+          <p className="hidden text-sm leading-6 text-zinc-500 sm:block">
+            {view === "fixed" ? "Unesite redovne mjesečne obaveze i evidentirajte plaćanje." : "Unesite sve aktivne mjesečne pretplate."}
+          </p>
           <button type="button" onClick={() => setAdding((current) => !current)} className="flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 text-sm font-bold text-zinc-800 transition active:scale-[0.98] min-[390px]:w-auto">
             <Plus size={16} /> {adding ? "Otkaži" : view === "fixed" ? "Dodaj trošak" : "Dodaj pretplatu"}
           </button>

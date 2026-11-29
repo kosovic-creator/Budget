@@ -105,7 +105,7 @@ export default function BankAccounts({ accounts, setAccounts, onOtpTransfer }: B
       {confirmation}
       <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(24,24,27,0.035)] md:p-6">
         <div>
-          <div><h2 className="text-xl font-bold tracking-tight text-zinc-900">Banka</h2><p className="mt-1 text-sm leading-6 text-zinc-500">Računi i planirani odbici.</p></div>
+          <p className="hidden text-sm leading-6 text-zinc-500 sm:block">Računi i planirani odbici.</p>
         </div>
 
         <div className="mt-5 space-y-4">
