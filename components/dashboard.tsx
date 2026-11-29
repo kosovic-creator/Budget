@@ -690,7 +690,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
             <p className="capitalize text-[11px] font-semibold text-zinc-400 md:text-[12px]">{currentPeriod}</p>
             <h1 className="text-[19px] font-bold tracking-tight text-zinc-900 md:text-[21px]">{activeNav}</h1>
           </div>
-          <div className={cn("flex items-center gap-2", activeNav === "Pregled" && "w-full justify-between md:w-auto")}>
+          <div className={cn("flex items-center gap-2", activeNav === "Pregled" && "grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_40px] items-center md:flex md:w-auto")}>
             {activeNav === "Pregled" && (
               <button
                 type="button"
@@ -704,14 +704,14 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                   }
                 }}
                 disabled={budgetSaving || plannedItemSaving}
-                className={cn("inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-2 py-2 text-[10px] leading-tight font-bold shadow-sm transition disabled:opacity-60 sm:px-4 sm:text-sm", activeNav === "Pregled" && "flex-1 whitespace-nowrap md:flex-none", editingBudget ? "bg-[#31724a] text-white hover:bg-[#285f3e]" : "bg-[#202124] text-white hover:bg-[#34363a]")}
+                className={cn("inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-2 py-2 text-[10px] leading-tight font-bold shadow-sm transition disabled:opacity-60 sm:px-4 sm:text-sm", activeNav === "Pregled" && "w-full whitespace-nowrap md:w-auto md:flex-none", editingBudget ? "bg-[#31724a] text-white hover:bg-[#285f3e]" : "bg-[#202124] text-white hover:bg-[#34363a]")}
               >
                 {editingBudget ? "Završi unos" : <><Plus size={14} aria-hidden /> Dodaci i rezervacije</>}
               </button>
             )}
             <button
               onClick={() => { setNewTransactionType("expense"); setTransactionTitle(""); setTitleSuggestionsOpen(false); setFormError(""); setIsModalOpen(true); }}
-              className={cn("ml-1 flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-zinc-900 text-[13px] font-bold text-white shadow-lg shadow-zinc-900/15 transition hover:bg-zinc-800 active:scale-95 sm:w-auto sm:px-4", activeNav === "Pregled" && "ml-0 w-auto flex-1 text-[10px] sm:text-sm md:ml-1 md:flex-none")}
+              className={cn("ml-1 flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-zinc-900 text-[13px] font-bold text-white shadow-lg shadow-zinc-900/15 transition hover:bg-zinc-800 active:scale-95 sm:w-auto sm:px-4", activeNav === "Pregled" && "ml-0 w-full text-[10px] sm:text-sm md:ml-1 md:w-auto md:flex-none")}
             >
               <Plus size={18} /> <span className={activeNav === "Pregled" ? "inline" : "hidden sm:inline"}>Nova transakcija</span>
             </button>
