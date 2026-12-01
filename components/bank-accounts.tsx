@@ -166,7 +166,7 @@ export default function BankAccounts({ accounts, setAccounts, onOtpBalanceChange
                 <form key={account.id} onSubmit={(event) => saveAccount(event, account)} className={isLoan
                   ? "grid grid-cols-[minmax(58px,1fr)_82px] items-end gap-1.5 rounded-2xl border border-zinc-200/80 p-3 sm:grid-cols-[minmax(0,1fr)_150px] sm:gap-2 sm:p-4"
                   : "grid grid-cols-[minmax(58px,1fr)_82px_42px_42px] items-end gap-1.5 rounded-2xl border border-zinc-200/80 p-3 sm:grid-cols-[minmax(0,1fr)_150px_44px_44px] sm:gap-2 sm:p-4"}>
-                  <Field label="Naziv" name="name" defaultValue={account.name} />
+                  <Field label="Naziv" name="name" defaultValue={isLoan ? `${account.name.charAt(0).toUpperCase()}${account.name.slice(1)}` : account.name} readOnly={isLoan} />
                   {isLoan ? (
                     <Field label="Iznos (€)" name="amount" type="number" min="0" step="0.01" value={loanAmount(account)} readOnly />
                   ) : (
@@ -240,7 +240,7 @@ export default function BankAccounts({ accounts, setAccounts, onOtpBalanceChange
                   ) : (
                     <button type="button" onClick={() => setDeductionFormAccountId(account.id)} className="mt-3 flex h-11 items-center gap-2 rounded-xl border border-zinc-200 px-3 text-sm font-bold text-zinc-800 transition active:scale-[0.98]"><Plus size={16} /> Dodaj odbitak</button>
                   )}
-                   <div className="mt-4 flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3"><span className="text-sm font-semibold text-emerald-950">{account.name} nakon odbitaka</span><strong className="text-emerald-950">{money(account.amount - deductions)} €</strong></div>
+                   <div className="mt-4 flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3"><span className="text-sm font-semibold text-emerald-950">{isSavings ? "Štednja nakon odbitaka" : `${account.name} nakon odbitaka`}</span><strong className="text-emerald-950">{money(account.amount - deductions)} €</strong></div>
                   {isSavings && (
                     <div className="mt-3">
                       <button type="button" disabled={busy !== null}
