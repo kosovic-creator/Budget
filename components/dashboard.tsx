@@ -920,20 +920,20 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
             </section>
           </div>
         ) : activeNav === "Redovni" ? (
-          <MonthlyExpenses view="fixed" items={recurringItems} onItemsChange={setRecurringItems} onPaid={(transaction, nlb) => {
+          <MonthlyExpenses view="fixed" items={recurringItems} onItemsChange={setRecurringItems} onPaid={(transaction, account, balance) => {
             setTransactions((current) => [transaction, ...current]);
-            setBudget((current) => ({ ...current, nlb }));
-          }} onPaymentReset={(id, nlb) => {
+            setBudget((current) => ({ ...current, [account]: balance }));
+          }} onPaymentReset={(id, account, balance) => {
             setTransactions((current) => current.filter((transaction) => transaction.id !== id));
-            if (nlb !== null) setBudget((current) => ({ ...current, nlb }));
+            if (balance !== null) setBudget((current) => ({ ...current, [account]: balance }));
           }} />
         ) : activeNav === "Pretplate" ? (
-          <MonthlyExpenses view="subscription" items={recurringItems} onItemsChange={setRecurringItems} onPaid={(transaction, nlb) => {
+          <MonthlyExpenses view="subscription" items={recurringItems} onItemsChange={setRecurringItems} onPaid={(transaction, account, balance) => {
             setTransactions((current) => [transaction, ...current]);
-            setBudget((current) => ({ ...current, nlb }));
-          }} onPaymentReset={(id, nlb) => {
+            setBudget((current) => ({ ...current, [account]: balance }));
+          }} onPaymentReset={(id, account, balance) => {
             setTransactions((current) => current.filter((transaction) => transaction.id !== id));
-            if (nlb !== null) setBudget((current) => ({ ...current, nlb }));
+            if (balance !== null) setBudget((current) => ({ ...current, [account]: balance }));
           }} />
         ) : (
           <BankAccounts accounts={bankAccounts} setAccounts={setBankAccounts} onOtpTransfer={(otp) => {

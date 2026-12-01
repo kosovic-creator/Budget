@@ -1,9 +1,9 @@
 "use client";
 
-import { Plus, Save, Trash2 } from "lucide-react";
+import { Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useConfirmation } from "@/components/confirmation-dialog";
-import { addBankDeduction, deleteBankAccount, deleteBankDeduction, saveBankAccount, transferBankCashToOtp } from "@/app/actions";
+import { addBankDeduction, deleteBankAccount, deleteBankDeduction, saveBankAccount, transferBankCashToOtp, updateBankDeduction } from "@/app/actions";
 import type { BankAccount } from "@/lib/bank";
 
 interface BankAccountsProps {
@@ -26,8 +26,14 @@ export default function BankAccounts({ accounts, setAccounts, onOtpTransfer }: B
   const [message, setMessage] = useState("");
   const [transferAccountId, setTransferAccountId] = useState<string | null>(null);
   const [amountRevision, setAmountRevision] = useState(0);
-  const [loanAmounts, setLoanAmounts] = useState<Record<string, string>>({});
-  const total = accounts.reduce((sum, account) => sum + account.amount - account.deductions.reduce((deductions, item) => deductions + item.amount, 0), 0);
+  const [editingDeductionId, setEditingDeductionId] = useState<string | null>(null);
+  const savings = accounts
+    .filter((account) => /štednja/i.test(account.name))
+    .reduce((sum, account) => sum + account.amount - account.deductions.reduce((deductions, item) => deductions + item.amount, 0), 0);
+  const loanAmount = (account: BankAccount) => /\bkredit\b/i.test(account.name)
+    ? Math.max(0, 10000 - savings)
+    : account.amount - account.deductions.reduce((deductions, item) => deductions + item.amount, 0);
+  const total = accounts.reduce((sum, account) => sum + loanAmount(account), 0);
 
   async function saveAccount(event: React.FormEvent<HTMLFormElement>, account?: BankAccount) {
     event.preventDefault();
@@ -39,7 +45,10 @@ export default function BankAccounts({ accounts, setAccounts, onOtpTransfer }: B
       note = note.replace(installmentSuffix, "");
       if (installments) note = [note, `[broj-rata:${installments}]`].filter(Boolean).join("\n");
     }
-    const result = await saveBankAccount({ id: account?.id, name: String(form.get("name") ?? ""), amount: Number(form.get("amount")), note });
+    const name = String(form.get("name") ?? "");
+    const isLoan = /\bkredit\b/i.test(name);
+    const amount = isLoan ? Math.max(0, 10000 - savings) : Number(form.get("amount"));
+    const result = await saveBankAccount({ id: account?.id, name, amount, note });
     if (result.success) {
       setAccounts((current) => account ? current.map((item) => item.id === account.id ? { ...result.account, deductions: account.deductions } : item) : [...current, result.account]);
       setAdding(false); setMessage("Sačuvano.");
@@ -100,6 +109,21 @@ export default function BankAccounts({ accounts, setAccounts, onOtpTransfer }: B
     setBusy(null);
   }
 
+  async function updateDeduction(event: React.FormEvent<HTMLFormElement>, accountId: string, deductionId: string) {
+    event.preventDefault();
+    const amount = Number(new FormData(event.currentTarget).get("editDeductionAmount"));
+    setBusy(deductionId);
+    setMessage("");
+    const result = await updateBankDeduction({ id: deductionId, amount });
+    if (result.success) {
+      setAccounts((current) => current.map((item) => item.id === accountId
+        ? { ...item, deductions: item.deductions.map((deduction) => deduction.id === deductionId ? result.deduction : deduction) }
+        : item));
+      setEditingDeductionId(null);
+    } else setMessage(result.message);
+    setBusy(null);
+  }
+
   return (
     <section className="mx-auto max-w-[1440px] px-4 py-4 sm:px-5 md:px-8 md:py-7 lg:px-10">
       {confirmation}
@@ -114,16 +138,22 @@ export default function BankAccounts({ accounts, setAccounts, onOtpTransfer }: B
             const isLoan = /\bkredit\b/i.test(account.name);
             if (isLoan || (index > 0 && !isOtpMain)) {
               return (
-                <form key={account.id} onSubmit={(event) => saveAccount(event, account)} className="grid grid-cols-[minmax(58px,1fr)_82px_42px_42px] items-end gap-1.5 rounded-2xl border border-zinc-200/80 p-3 sm:grid-cols-[minmax(0,1fr)_150px_44px_44px] sm:gap-2 sm:p-4">
+                <form key={account.id} onSubmit={(event) => saveAccount(event, account)} className={isLoan
+                  ? "grid grid-cols-[minmax(58px,1fr)_82px] items-end gap-1.5 rounded-2xl border border-zinc-200/80 p-3 sm:grid-cols-[minmax(0,1fr)_150px] sm:gap-2 sm:p-4"
+                  : "grid grid-cols-[minmax(58px,1fr)_82px_42px_42px] items-end gap-1.5 rounded-2xl border border-zinc-200/80 p-3 sm:grid-cols-[minmax(0,1fr)_150px_44px_44px] sm:gap-2 sm:p-4"}>
                   <Field label="Naziv" name="name" defaultValue={account.name} />
-                  <Field label="Iznos (€)" name="amount" type="number" min="0" step="0.01" defaultValue={account.amount}
-                    onChange={isLoan ? (event) => {
-                      const value = event.target.value;
-                      setLoanAmounts((current) => ({ ...current, [account.id]: value }));
-                    } : undefined} />
-                  <SaveButton disabled={busy === account.id} label={`Sačuvaj ${account.name}`} />
-                  <button type="button" onClick={() => removeAccount(account)} disabled={busy === account.id} aria-label={`Ukloni ${account.name}`} className="grid h-11 w-10 place-items-center rounded-xl border border-zinc-200 text-zinc-500 transition hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-50 sm:h-12 sm:w-11"><Trash2 size={17} /></button>
-                  {isLoan && <LoanInstallments account={account} amount={Number(loanAmounts[account.id] ?? account.amount)} />}
+                  {isLoan ? (
+                    <Field label="Iznos (€)" name="amount" type="number" min="0" step="0.01" value={loanAmount(account)} readOnly />
+                  ) : (
+                    <Field label="Iznos (€)" name="amount" type="number" min="0" step="0.01" defaultValue={account.amount} />
+                  )}
+                  {!isLoan && (
+                    <>
+                      <SaveButton disabled={busy === account.id} label={`Sačuvaj ${account.name}`} />
+                      <button type="button" onClick={() => removeAccount(account)} disabled={busy === account.id} aria-label={`Ukloni ${account.name}`} className="grid h-11 w-10 place-items-center rounded-xl border border-zinc-200 text-zinc-500 transition hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-50 sm:h-12 sm:w-11"><Trash2 size={17} /></button>
+                    </>
+                  )}
+                  {isLoan && <LoanInstallments account={account} amount={loanAmount(account)} />}
                 </form>
               );
             }
@@ -156,10 +186,22 @@ export default function BankAccounts({ accounts, setAccounts, onOtpTransfer }: B
                 <div className="mt-4 border-t border-[#eceeef] pt-4">
                   <p className="text-sm font-bold">Planirani odbici</p>
                   {account.deductions.map((deduction) => (
-                    <div key={deduction.id} className="mt-2 flex items-center gap-3 rounded-xl bg-zinc-50 px-3 py-2.5">
-                      <span className="min-w-0 flex-1 truncate text-sm">{deduction.description}</span><strong className="shrink-0 text-sm">{money(deduction.amount)} €</strong>
-                      <button type="button" onClick={() => removeDeduction(account.id, deduction.id)} disabled={busy === deduction.id} aria-label={`Ukloni odbitak ${deduction.description}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-zinc-500 transition hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button>
-                    </div>
+                    editingDeductionId === deduction.id ? (
+                      <form key={deduction.id} onSubmit={(event) => updateDeduction(event, account.id, deduction.id)} className="mt-2 grid grid-cols-[minmax(0,1fr)_90px_auto] items-end gap-2 rounded-xl bg-zinc-50 p-3 min-[430px]:grid-cols-[1fr_140px_auto]">
+                        <span className="min-h-11 flex items-center text-sm">{deduction.description}</span>
+                        <Field label="Iznos (€)" name="editDeductionAmount" type="number" inputMode="decimal" min="0.01" step="0.01" defaultValue={deduction.amount} />
+                        <div className="flex gap-2">
+                          <button disabled={busy === deduction.id} aria-label="Sačuvaj izmijenjeni iznos odbitka" title="Sačuvaj" className="grid h-11 w-11 place-items-center rounded-xl bg-zinc-900 text-white disabled:opacity-50"><Save size={17} /></button>
+                          <button type="button" onClick={() => setEditingDeductionId(null)} className="h-11 rounded-xl border border-zinc-200 px-3 text-xs font-bold text-zinc-700">Otkaži</button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div key={deduction.id} className="mt-2 flex items-center gap-3 rounded-xl bg-zinc-50 px-3 py-2.5">
+                        <span className="min-w-0 flex-1 truncate text-sm">{deduction.description}</span><strong className="shrink-0 text-sm">{money(deduction.amount)} €</strong>
+                        <button type="button" onClick={() => setEditingDeductionId(deduction.id)} disabled={busy !== null} aria-label={`Izmijeni odbitak ${deduction.description}`} title="Izmijeni iznos" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-zinc-500 transition hover:bg-sky-50 hover:text-sky-700"><Pencil size={15} /></button>
+                        <button type="button" onClick={() => removeDeduction(account.id, deduction.id)} disabled={busy === deduction.id} aria-label={`Ukloni odbitak ${deduction.description}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-zinc-500 transition hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button>
+                      </div>
+                    )
                   ))}
                   {deductionFormAccountId === account.id ? (
                     <form onSubmit={(event) => addDeduction(event, account)} className="mt-3 grid grid-cols-[minmax(0,1fr)_90px] items-end gap-2 rounded-xl bg-zinc-50 p-3 min-[430px]:grid-cols-[1fr_140px_auto]">

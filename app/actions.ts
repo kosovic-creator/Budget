@@ -296,14 +296,28 @@ export async function payRecurringItem(id: string) {
     const result = await prisma.$transaction(async (tx) => {
       const transaction = await tx.transaction.create({ data: { id: recurringPaymentId(id, currentCycle), title: item.name, amount: item.amount, type: "EXPENSE", category: "REGULAR" } });
       await tx.recurringItem.update({ where: { id }, data: { paid: true, paidCycle: currentCycle } });
+      if (item.kind === "SUBSCRIPTION") {
+        const budget = await tx.budgetSettings.upsert({
+          where: { id: "default" },
+          create: { id: "default", otp: (-Number(item.amount)).toFixed(2) },
+          update: { otp: { decrement: item.amount } },
+        });
+        return { transaction, account: "otp" as const, balance: Number(budget.otp) };
+      }
       const budget = await tx.budgetSettings.upsert({
         where: { id: "default" },
         create: { id: "default", nlb: (-Number(item.amount)).toFixed(2) },
         update: { nlb: { decrement: item.amount } },
       });
-      return { transaction, nlb: Number(budget.nlb) };
+      return { transaction, account: "nlb" as const, balance: Number(budget.nlb) };
     });
-    return { success: true as const, itemId: item.id, transaction: serializeTransaction(result.transaction), nlb: result.nlb };
+    return {
+      success: true as const,
+      itemId: item.id,
+      transaction: serializeTransaction(result.transaction),
+      account: result.account,
+      balance: result.balance,
+    };
   } catch (error) {
     console.error("Neuspješno evidentiranje plaćanja.", error);
     return { success: false as const, message: "Plaćanje nije evidentirano." };
@@ -322,27 +336,45 @@ export async function resetRecurringPayment(id: string) {
   const transactionId = recurringPaymentId(id, cycle);
   try {
     const result = await prisma.$transaction(async (tx) => {
+      const item = await tx.recurringItem.findUnique({ where: { id } });
+      if (!item) throw new Error("NOT_FOUND");
       await tx.recurringItem.update({
         where: { id, paidCycle: cycle },
         data: { paid: false, paidCycle: null },
       });
       const transaction = await tx.transaction.findUnique({ where: { id: transactionId } });
       const removed = await tx.transaction.deleteMany({ where: { id: transactionId } });
-      let nlb: number | null = null;
+      const account = item.kind === "SUBSCRIPTION" ? "otp" as const : "nlb" as const;
+      let balance: number | null = null;
       if (removed.count > 0) {
         const amount = transaction ? Number(transaction.amount) : null;
         if (amount !== null) {
-          const budget = await tx.budgetSettings.upsert({
-            where: { id: "default" },
-            create: { id: "default", nlb: amount.toFixed(2) },
-            update: { nlb: { increment: amount } },
-          });
-          nlb = Number(budget.nlb);
+          if (account === "otp") {
+            const budget = await tx.budgetSettings.upsert({
+              where: { id: "default" },
+              create: { id: "default", otp: amount.toFixed(2) },
+              update: { otp: { increment: amount } },
+            });
+            balance = Number(budget.otp);
+          } else {
+            const budget = await tx.budgetSettings.upsert({
+              where: { id: "default" },
+              create: { id: "default", nlb: amount.toFixed(2) },
+              update: { nlb: { increment: amount } },
+            });
+            balance = Number(budget.nlb);
+          }
         }
       }
-      return { removed, nlb };
+      return { removed, account, balance };
     });
-    return { success: true as const, transactionId, removedTransaction: result.removed.count > 0, nlb: result.nlb };
+    return {
+      success: true as const,
+      transactionId,
+      removedTransaction: result.removed.count > 0,
+      account: result.account,
+      balance: result.balance,
+    };
   } catch (error) {
     console.error("Neuspješno poništavanje plaćanja.", error);
     return { success: false as const, message: "Plaćanje nije poništeno. Osvježite stranicu i pokušajte ponovo." };
@@ -432,6 +464,23 @@ export async function deleteBankDeduction(id: string) {
   } catch (error) {
     console.error("Neuspješno uklanjanje bankovnog odbitka.", error);
     return { success: false as const, message: "Odbitak nije uklonjen." };
+  }
+}
+
+export async function updateBankDeduction(input: { id: string; amount: number }) {
+  if (!(await auth.api.getSession({ headers: await headers() }))) return { success: false as const, message: "Sesija je istekla." };
+  if (!input.id || !Number.isFinite(input.amount) || input.amount <= 0 || input.amount > 9_999_999_999.99) {
+    return { success: false as const, message: "Unesite ispravan iznos odbitka." };
+  }
+  try {
+    const item = await prisma.bankDeduction.update({
+      where: { id: input.id },
+      data: { amount: input.amount.toFixed(2) },
+    });
+    return { success: true as const, deduction: { id: item.id, description: item.description, amount: Number(item.amount) } };
+  } catch (error) {
+    console.error("Neuspješno izmjena bankovnog odbitka.", error);
+    return { success: false as const, message: "Iznos odbitka nije izmijenjen." };
   }
 }
 

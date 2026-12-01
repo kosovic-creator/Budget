@@ -4,15 +4,15 @@ import { CircleCheckBig, CreditCard, Plus, RotateCcw, Save, Trash2 } from "lucid
 import { useState } from "react";
 import { useConfirmation } from "@/components/confirmation-dialog";
 import { deleteRecurringItem, payRecurringItem, resetRecurringPayment, saveRecurringItem } from "@/app/actions";
-import type { RecurringItem, RecurringItemKind } from "@/lib/recurring-items";
+import type { RecurringItem, RecurringItemKind, RecurringPaymentAccount } from "@/lib/recurring-items";
 import type { Transaction } from "@/lib/transactions";
 
 interface MonthlyExpensesProps {
   view: RecurringItemKind;
   items: RecurringItem[];
   onItemsChange: (items: RecurringItem[]) => void;
-  onPaid: (transaction: Transaction, nlb: number) => void;
-  onPaymentReset: (transactionId: string, nlb: number | null) => void;
+  onPaid: (transaction: Transaction, account: RecurringPaymentAccount, balance: number) => void;
+  onPaymentReset: (transactionId: string, account: RecurringPaymentAccount, balance: number | null) => void;
 }
 
 function formatMoney(value: number) {
@@ -56,7 +56,7 @@ export default function MonthlyExpenses({ view, items, onItemsChange, onPaid, on
     setMessage("");
     const result = await payRecurringItem(item.id);
     if (result.success) {
-      onPaid(result.transaction, result.nlb);
+      onPaid(result.transaction, result.account, result.balance);
       onItemsChange(items.map((entry) => entry.id === result.itemId ? { ...entry, paid: true } : entry));
       setMessage(`Trošak „${item.name}“ je evidentiran kao odliv.`);
     } else setMessage(result.message);
@@ -73,7 +73,7 @@ export default function MonthlyExpenses({ view, items, onItemsChange, onPaid, on
         return;
       }
       onItemsChange(items.map((entry) => entry.id === item.id ? { ...entry, paid: false } : entry));
-      onPaymentReset(result.transactionId, result.nlb);
+      onPaymentReset(result.transactionId, result.account, result.balance);
       setMessage(result.removedTransaction
         ? "Plaćanje je poništeno."
         : "Stavka je vraćena na „Plati“. Raniji zapis provjerite u Posljednjim transakcijama.");

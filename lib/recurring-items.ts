@@ -1,4 +1,5 @@
 export type RecurringItemKind = "fixed" | "subscription";
+export type RecurringPaymentAccount = "otp" | "nlb";
 
 export interface RecurringItem {
   id: string;
