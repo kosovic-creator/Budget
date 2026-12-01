@@ -936,7 +936,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
             if (balance !== null) setBudget((current) => ({ ...current, [account]: balance }));
           }} />
         ) : (
-          <BankAccounts accounts={bankAccounts} setAccounts={setBankAccounts} onOtpTransfer={(otp) => {
+          <BankAccounts accounts={bankAccounts} setAccounts={setBankAccounts} onOtpBalanceChange={(otp) => {
             setBudget((current) => ({ ...current, otp }));
           }} />
         )}

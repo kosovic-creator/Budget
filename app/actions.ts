@@ -430,6 +430,55 @@ export async function transferBankCashToOtp(id: string, amount: number) {
   }
 }
 
+export async function addFundsToOtp(accountId: string, amount: number) {
+  if (!(await auth.api.getSession({ headers: await headers() }))) return { success: false as const, message: "Sesija je istekla." };
+  const cents = Math.round(amount * 100);
+  if (!accountId || !Number.isSafeInteger(cents) || cents < 1 || cents > 999_999_999_999) {
+    return { success: false as const, message: "Unesite ispravan iznos za OTP karticu." };
+  }
+  const value = cents / 100;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const source = await tx.bankAccount.findUnique({
+        where: { id: accountId },
+        include: { deductions: { select: { amount: true } } },
+      });
+      if (!source || !/štednja/i.test(source.name)) {
+        return { success: false as const, message: "Bankovni račun Štednja nije pronađen." };
+      }
+      const deductions = source.deductions.reduce((sum, item) => sum + Number(item.amount), 0);
+      if (value > Number(source.amount) - deductions) {
+        return { success: false as const, message: "Iznos prelazi raspoloživu Štednju nakon odbitaka." };
+      }
+      const current = await tx.budgetSettings.findUnique({ where: { id: "default" } });
+      if (Number(current?.otp ?? 0) + value > 9_999_999_999.99) {
+        return { success: false as const, message: "Iznos prelazi dozvoljeno stanje OTP kartice." };
+      }
+      const changed = await tx.bankAccount.updateMany({
+        where: {
+          id: accountId,
+          name: source.name,
+          amount: { gte: (deductions + value).toFixed(2) },
+        },
+        data: { amount: { decrement: value } },
+      });
+      if (!changed.count) {
+        return { success: false as const, message: "Štednja je promijenjena. Osvježite stranicu i pokušajte ponovo." };
+      }
+      const updatedSource = await tx.bankAccount.findUniqueOrThrow({ where: { id: accountId } });
+      const budget = await tx.budgetSettings.upsert({
+        where: { id: "default" },
+        create: { id: "default", otp: value.toFixed(2) },
+        update: { otp: { increment: value } },
+      });
+      return { success: true as const, otp: Number(budget.otp), amount: Number(updatedSource.amount) };
+    });
+  } catch (error) {
+    console.error("Neuspješno dodavanje sredstava na OTP karticu.", error);
+    return { success: false as const, message: "Sredstva nijesu dodana na OTP karticu." };
+  }
+}
+
 export async function deleteBankAccount(id: string) {
   if (!(await auth.api.getSession({ headers: await headers() }))) return { success: false as const, message: "Sesija je istekla." };
   try {
