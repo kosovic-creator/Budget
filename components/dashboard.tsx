@@ -1286,7 +1286,10 @@ function BudgetRow({ label, spent, reserved = 0, showReserved = false, total, pe
             {exceeded > 0 ? (
               <p className="mt-0.5 font-semibold text-red-600">Limit prekoračen za {formatMoney(exceeded)} €</p>
             ) : (
-              <p className="mt-0.5 font-semibold text-[#66816d]">Preostalo: {formatMoney(remaining)} €</p>
+              <p className="mt-1 inline-flex items-baseline gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-sm font-bold text-emerald-900 sm:text-base">
+                <span>Preostalo:</span>
+                <strong className="text-base font-extrabold tabular-nums sm:text-lg">{formatMoney(remaining)} €</strong>
+              </p>
             )}
           </div>
         </div>
