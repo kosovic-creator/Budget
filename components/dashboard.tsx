@@ -1271,12 +1271,14 @@ function BudgetRow({ label, spent, reserved = 0, showReserved = false, total, pe
   const committed = spent + reserved;
   const remaining = Math.max(0, total - committed);
   const exceeded = Math.max(0, committed - total);
+  const emphasisColor = `color-mix(in srgb, ${color} 75%, #111827)`;
+  const emphasisBackground = `color-mix(in srgb, ${color} 14%, white)`;
 
   return (
     <div>
       <div className="relative">
         <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-          <p className="text-[12px] font-semibold">{label}</p>
+          <p className="inline-flex rounded-lg px-2 py-1 text-[15px] font-extrabold sm:text-base" style={{ color: emphasisColor, backgroundColor: emphasisBackground }}>{label}</p>
           <div className="text-right text-[13px] sm:text-sm">
             <p>
               <span className="text-[#9a9da1]">Potrošeno:</span> <span className="font-bold text-[#4d5054]">{formatMoney(spent)} €</span>
@@ -1286,7 +1288,7 @@ function BudgetRow({ label, spent, reserved = 0, showReserved = false, total, pe
             {exceeded > 0 ? (
               <p className="mt-0.5 font-semibold text-red-600">Limit prekoračen za {formatMoney(exceeded)} €</p>
             ) : (
-              <p className="mt-1 inline-flex items-baseline gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-sm font-bold text-emerald-900 sm:text-base">
+              <p className="mt-1 inline-flex items-baseline gap-1 rounded-lg px-2 py-1 text-sm font-bold sm:text-base" style={{ color: emphasisColor, backgroundColor: emphasisBackground }}>
                 <span>Preostalo:</span>
                 <strong className="text-base font-extrabold tabular-nums sm:text-lg">{formatMoney(remaining)} €</strong>
               </p>
