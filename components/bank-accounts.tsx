@@ -3,7 +3,7 @@
 import { Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useConfirmation } from "@/components/confirmation-dialog";
-import { addBankDeduction, addFundsToOtp, deleteBankAccount, deleteBankDeduction, saveBankAccount, transferBankCashToOtp, updateBankDeduction } from "@/app/actions";
+import { addBankAddition, addBankDeduction, addFundsToOtp, deleteBankAccount, deleteBankAddition, deleteBankDeduction, saveBankAccount, transferBankCashToOtp, updateBankAddition, updateBankDeduction } from "@/app/actions";
 import type { BankAccount } from "@/lib/bank";
 
 interface BankAccountsProps {
@@ -28,12 +28,17 @@ export default function BankAccounts({ accounts, setAccounts, onOtpBalanceChange
   const [amountRevision, setAmountRevision] = useState(0);
   const [editingDeductionId, setEditingDeductionId] = useState<string | null>(null);
   const [otpAddFormAccountId, setOtpAddFormAccountId] = useState<string | null>(null);
+  const [additionFormAccountId, setAdditionFormAccountId] = useState<string | null>(null);
+  const [editingAdditionId, setEditingAdditionId] = useState<string | null>(null);
+  const plannedAmount = (account: BankAccount) => account.amount
+    - account.deductions.reduce((sum, item) => sum + item.amount, 0)
+    + account.additions.reduce((sum, item) => sum + item.amount, 0);
   const savings = accounts
     .filter((account) => /štednja/i.test(account.name))
-    .reduce((sum, account) => sum + account.amount - account.deductions.reduce((deductions, item) => deductions + item.amount, 0), 0);
+    .reduce((sum, account) => sum + plannedAmount(account), 0);
   const loanAmount = (account: BankAccount) => /\bkredit\b/i.test(account.name)
     ? Math.max(0, 10000 - savings)
-    : account.amount - account.deductions.reduce((deductions, item) => deductions + item.amount, 0);
+    : plannedAmount(account);
   const total = accounts.reduce((sum, account) => sum + loanAmount(account), 0);
 
   async function saveAccount(event: React.FormEvent<HTMLFormElement>, account?: BankAccount) {
@@ -51,7 +56,7 @@ export default function BankAccounts({ accounts, setAccounts, onOtpBalanceChange
     const amount = isLoan ? Math.max(0, 10000 - savings) : Number(form.get("amount"));
     const result = await saveBankAccount({ id: account?.id, name, amount, note });
     if (result.success) {
-      setAccounts((current) => account ? current.map((item) => item.id === account.id ? { ...result.account, deductions: account.deductions } : item) : [...current, result.account]);
+      setAccounts((current) => account ? current.map((item) => item.id === account.id ? { ...result.account, deductions: account.deductions, additions: account.additions } : item) : [...current, result.account]);
       setAdding(false); setMessage("Sačuvano.");
     } else setMessage(result.message);
     setBusy(null);
@@ -82,7 +87,7 @@ export default function BankAccounts({ accounts, setAccounts, onOtpBalanceChange
   }
 
   async function removeAccount(account: BankAccount) {
-    if (!(await confirmRemoval(`Ukloniti „${account.name}“ i sve njegove odbitke?`))) return;
+    if (!(await confirmRemoval(`Ukloniti „${account.name}“ i sve njegove planirane stavke?`))) return;
     setBusy(account.id);
     const result = await deleteBankAccount(account.id);
     if (result.success) setAccounts((current) => current.filter((item) => item.id !== account.id)); else setMessage(result.message);
@@ -125,6 +130,50 @@ export default function BankAccounts({ accounts, setAccounts, onOtpBalanceChange
     setBusy(null);
   }
 
+  async function addAddition(event: React.FormEvent<HTMLFormElement>, account: BankAccount) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    setBusy(`addition-${account.id}`);
+    setMessage("");
+    const result = await addBankAddition({
+      accountId: account.id,
+      description: String(form.get("additionDescription") ?? ""),
+      amount: Number(form.get("additionAmount")),
+    });
+    if (result.success) {
+      setAccounts((current) => current.map((item) => item.id === account.id ? { ...item, additions: [...item.additions, result.addition] } : item));
+      formElement.reset();
+      setAdditionFormAccountId(null);
+    } else setMessage(result.message);
+    setBusy(null);
+  }
+
+  async function updateAddition(event: React.FormEvent<HTMLFormElement>, accountId: string, additionId: string) {
+    event.preventDefault();
+    const amount = Number(new FormData(event.currentTarget).get("editAdditionAmount"));
+    setBusy(additionId);
+    setMessage("");
+    const result = await updateBankAddition({ id: additionId, amount });
+    if (result.success) {
+      setAccounts((current) => current.map((item) => item.id === accountId
+        ? { ...item, additions: item.additions.map((addition) => addition.id === additionId ? result.addition : addition) }
+        : item));
+      setEditingAdditionId(null);
+    } else setMessage(result.message);
+    setBusy(null);
+  }
+
+  async function removeAddition(accountId: string, additionId: string) {
+    setBusy(additionId);
+    const result = await deleteBankAddition(additionId);
+    if (result.success) setAccounts((current) => current.map((item) => item.id === accountId
+      ? { ...item, additions: item.additions.filter((addition) => addition.id !== additionId) }
+      : item));
+    else setMessage(result.message);
+    setBusy(null);
+  }
+
   async function addSavingsFundsToOtp(event: React.FormEvent<HTMLFormElement>, account: BankAccount) {
     event.preventDefault();
     if (busy) return;
@@ -140,7 +189,9 @@ export default function BankAccounts({ accounts, setAccounts, onOtpBalanceChange
       setAccounts((current) => current.map((item) => item.id === account.id ? { ...item, amount: result.amount } : item));
       onOtpBalanceChange(result.otp);
       setOtpAddFormAccountId(null);
-      setMessage(`Dodato ${money(amount)} € na OTP karticu. Preostala Štednja: ${money(result.amount - account.deductions.reduce((sum, item) => sum + item.amount, 0))} €.`);
+      const deductions = account.deductions.reduce((sum, item) => sum + item.amount, 0);
+      const additions = account.additions.reduce((sum, item) => sum + item.amount, 0);
+      setMessage(`Dodato ${money(amount)} € na OTP karticu. Štednja planirana: ${money(result.amount - deductions + additions)} €.`);
     } catch {
       setMessage("Dodavanje sredstava nije potvrđeno. Osvježite stranicu prije novog pokušaja.");
     } finally {
@@ -240,7 +291,45 @@ export default function BankAccounts({ accounts, setAccounts, onOtpBalanceChange
                   ) : (
                     <button type="button" onClick={() => setDeductionFormAccountId(account.id)} className="mt-3 flex h-11 items-center gap-2 rounded-xl border border-zinc-200 px-3 text-sm font-bold text-zinc-800 transition active:scale-[0.98]"><Plus size={16} /> Dodaj odbitak</button>
                   )}
-                   <div className="mt-4 flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3"><span className="text-sm font-semibold text-emerald-950">{isSavings ? "Štednja nakon odbitaka" : `${account.name} nakon odbitaka`}</span><strong className="text-emerald-950">{money(account.amount - deductions)} €</strong></div>
+                  {isSavings && (
+                    <div className="mt-5 border-t border-[#eceeef] pt-4">
+                      <p className="text-sm font-bold">Planirani dodaci</p>
+                      {account.additions.map((addition) => (
+                        editingAdditionId === addition.id ? (
+                          <form key={addition.id} onSubmit={(event) => updateAddition(event, account.id, addition.id)} className="mt-2 grid grid-cols-[minmax(0,1fr)_90px_auto] items-end gap-2 rounded-xl bg-zinc-50 p-3 min-[430px]:grid-cols-[1fr_140px_auto]">
+                            <span className="flex min-h-11 items-center text-sm">{addition.description}</span>
+                            <Field label="Iznos (€)" name="editAdditionAmount" type="number" inputMode="decimal" min="0.01" step="0.01" defaultValue={addition.amount} />
+                            <div className="flex gap-2">
+                              <button disabled={busy === addition.id} aria-label="Sačuvaj izmijenjeni iznos dodatka" title="Sačuvaj" className="grid h-11 w-11 place-items-center rounded-xl bg-zinc-900 text-white disabled:opacity-50"><Save size={17} /></button>
+                              <button type="button" onClick={() => setEditingAdditionId(null)} className="h-11 rounded-xl border border-zinc-200 px-3 text-xs font-bold text-zinc-700">Otkaži</button>
+                            </div>
+                          </form>
+                        ) : (
+                          <div key={addition.id} className="mt-2 flex items-center gap-3 rounded-xl bg-zinc-50 px-3 py-2.5">
+                            <span className="min-w-0 flex-1 truncate text-sm">{addition.description}</span><strong className="shrink-0 text-sm">{money(addition.amount)} €</strong>
+                            <button type="button" onClick={() => setEditingAdditionId(addition.id)} disabled={busy !== null} aria-label={`Izmijeni dodatak ${addition.description}`} title="Izmijeni iznos" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-zinc-500 transition hover:bg-sky-50 hover:text-sky-700"><Pencil size={15} /></button>
+                            <button type="button" onClick={() => removeAddition(account.id, addition.id)} disabled={busy === addition.id} aria-label={`Ukloni dodatak ${addition.description}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-zinc-500 transition hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button>
+                          </div>
+                        )
+                      ))}
+                      {additionFormAccountId === account.id ? (
+                        <form onSubmit={(event) => addAddition(event, account)} className="mt-3 grid grid-cols-[minmax(0,1fr)_90px] items-end gap-2 rounded-xl bg-zinc-50 p-3 min-[430px]:grid-cols-[1fr_140px_auto]">
+                          <Field label="Opis dodatka" name="additionDescription" autoFocus />
+                          <Field label="Iznos (€)" name="additionAmount" type="number" inputMode="decimal" min="0.01" step="0.01" />
+                          <div className="col-span-2 flex gap-2 min-[430px]:col-span-1">
+                            <button disabled={busy === `addition-${account.id}`} aria-label="Sačuvaj planirani dodatak" title="Sačuvaj" className="grid h-11 w-11 place-items-center rounded-xl bg-zinc-900 text-white transition active:scale-[0.98] disabled:opacity-50 min-[430px]:h-12 min-[430px]:w-12"><Save size={17} /></button>
+                            <button type="button" onClick={() => setAdditionFormAccountId(null)} className="h-11 rounded-xl border border-zinc-200 px-3 text-xs font-bold text-zinc-700 min-[430px]:h-12">Otkaži</button>
+                          </div>
+                        </form>
+                      ) : (
+                        <button type="button" onClick={() => setAdditionFormAccountId(account.id)} className="mt-3 flex h-11 items-center gap-2 rounded-xl border border-zinc-200 px-3 text-sm font-bold text-zinc-800 transition active:scale-[0.98]"><Plus size={16} /> Dodaj planirani dodatak</button>
+                      )}
+                    </div>
+                  )}
+                  <div className="mt-4 flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3">
+                    <span className="text-sm font-semibold text-emerald-950">{isSavings ? "Štednja planirana" : `${account.name} nakon odbitaka`}</span>
+                    <strong className="text-emerald-950">{money(isSavings ? plannedAmount(account) : account.amount - deductions)} €</strong>
+                  </div>
                   {isSavings && (
                     <div className="mt-3">
                       <button type="button" disabled={busy !== null}

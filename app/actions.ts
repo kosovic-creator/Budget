@@ -391,7 +391,7 @@ export async function saveBankAccount(input: { id?: string; name: string; amount
   try {
     const data = { name, amount: input.amount.toFixed(2), note };
     const item = input.id ? await prisma.bankAccount.update({ where: { id: input.id }, data }) : await prisma.bankAccount.create({ data });
-    return { success: true as const, account: { id: item.id, name: item.name, amount: Number(item.amount), note: item.note, deductions: [] } };
+    return { success: true as const, account: { id: item.id, name: item.name, amount: Number(item.amount), note: item.note, deductions: [], additions: [] } };
   } catch (error) {
     console.error("Neuspješno čuvanje bankovnog računa.", error);
     return { success: false as const, message: "Bankovni račun nije sačuvan." };
@@ -513,6 +513,63 @@ export async function deleteBankDeduction(id: string) {
   } catch (error) {
     console.error("Neuspješno uklanjanje bankovnog odbitka.", error);
     return { success: false as const, message: "Odbitak nije uklonjen." };
+  }
+}
+
+export async function addBankAddition(input: { accountId: string; description: string; amount: number }) {
+  if (!(await auth.api.getSession({ headers: await headers() }))) return { success: false as const, message: "Sesija je istekla." };
+  const description = typeof input?.description === "string" ? input.description.trim() : "";
+  if (!input.accountId || !description || description.length > 120 || !Number.isFinite(input.amount) || input.amount <= 0 || input.amount > 9_999_999_999.99) {
+    return { success: false as const, message: "Unesite opis i ispravan iznos dodatka." };
+  }
+  try {
+    const account = await prisma.bankAccount.findUnique({ where: { id: input.accountId }, select: { name: true } });
+    if (!account || !/štednja/i.test(account.name)) {
+      return { success: false as const, message: "Dodaci se mogu dodati samo na Štednju." };
+    }
+    const item = await prisma.bankAddition.create({
+      data: { accountId: input.accountId, description, amount: input.amount.toFixed(2) },
+    });
+    return { success: true as const, addition: { id: item.id, description: item.description, amount: Number(item.amount) } };
+  } catch (error) {
+    console.error("Neuspješno čuvanje planiranog dodatka za Štednju.", error);
+    return { success: false as const, message: "Planirani dodatak nije sačuvan." };
+  }
+}
+
+export async function updateBankAddition(input: { id: string; amount: number }) {
+  if (!(await auth.api.getSession({ headers: await headers() }))) return { success: false as const, message: "Sesija je istekla." };
+  if (!input.id || !Number.isFinite(input.amount) || input.amount <= 0 || input.amount > 9_999_999_999.99) {
+    return { success: false as const, message: "Unesite ispravan iznos dodatka." };
+  }
+  try {
+    const existing = await prisma.bankAddition.findUnique({ where: { id: input.id }, include: { account: { select: { name: true } } } });
+    if (!existing || !/štednja/i.test(existing.account.name)) {
+      return { success: false as const, message: "Planirani dodatak za Štednju nije pronađen." };
+    }
+    const item = await prisma.bankAddition.update({
+      where: { id: input.id },
+      data: { amount: input.amount.toFixed(2) },
+    });
+    return { success: true as const, addition: { id: item.id, description: item.description, amount: Number(item.amount) } };
+  } catch (error) {
+    console.error("Neuspješna izmjena planiranog dodatka za Štednju.", error);
+    return { success: false as const, message: "Planirani dodatak nije izmijenjen." };
+  }
+}
+
+export async function deleteBankAddition(id: string) {
+  if (!(await auth.api.getSession({ headers: await headers() }))) return { success: false as const, message: "Sesija je istekla." };
+  try {
+    const existing = await prisma.bankAddition.findUnique({ where: { id }, include: { account: { select: { name: true } } } });
+    if (!existing || !/štednja/i.test(existing.account.name)) {
+      return { success: false as const, message: "Planirani dodatak za Štednju nije pronađen." };
+    }
+    await prisma.bankAddition.delete({ where: { id } });
+    return { success: true as const };
+  } catch (error) {
+    console.error("Neuspješno uklanjanje planiranog dodatka za Štednju.", error);
+    return { success: false as const, message: "Planirani dodatak nije uklonjen." };
   }
 }
 

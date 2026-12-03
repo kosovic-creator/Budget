@@ -37,7 +37,13 @@ async function loadDashboardData() {
       prisma.budgetSettings.findUnique({ where: { id: "default" } }),
       prisma.plannedItem.findMany({ orderBy: { createdAt: "asc" } }),
       prisma.recurringItem.findMany({ orderBy: { createdAt: "asc" } }),
-      prisma.bankAccount.findMany({ include: { deductions: { orderBy: { createdAt: "asc" } } }, orderBy: { createdAt: "asc" } }),
+      prisma.bankAccount.findMany({
+        include: {
+          deductions: { orderBy: { createdAt: "asc" } },
+          additions: { orderBy: { createdAt: "asc" } },
+        },
+        orderBy: { createdAt: "asc" },
+      }),
     ]);
     const numberOrZero = (value: unknown) => {
       const number = Number(value ?? 0);
@@ -74,6 +80,7 @@ async function loadDashboardData() {
       amount: Number(account.amount),
       note: account.note,
       deductions: account.deductions.map((deduction) => ({ id: deduction.id, description: deduction.description, amount: Number(deduction.amount) })),
+      additions: account.additions.map((addition) => ({ id: addition.id, description: addition.description, amount: Number(addition.amount) })),
     }));
     return { transactions: records.map(serializeTransaction), budget, plannedItems, recurringItems, bankAccounts };
   } catch (error) {
