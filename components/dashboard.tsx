@@ -183,7 +183,6 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
     }
   }
   const { confirmRemoval, confirmation } = useConfirmation();
-  const [editingBudget, setEditingBudget] = useState(false);
   const [cashTransferOpen, setCashTransferOpen] = useState(false);
   const [budgetSaving, setBudgetSaving] = useState(false);
   const [budgetMessage, setBudgetMessage] = useState("");
@@ -349,13 +348,12 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
   const [formError, setFormError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [plannedItems, setPlannedItems] = useState(initialPlannedItems);
-  const plannedDetailsDialog = useRef<HTMLDialogElement>(null);
-  const [plannedDetailsKind, setPlannedDetailsKind] = useState<PlannedItemKind>("addition");
-  const plannedDetailsItems = plannedItems.filter((item) => item.kind === plannedDetailsKind);
+  const [plannedItemsPanel, setPlannedItemsPanel] = useState<PlannedItemKind | null>(null);
 
-  function openPlannedDetails(kind: PlannedItemKind) {
-    setPlannedDetailsKind(kind);
-    plannedDetailsDialog.current?.showModal();
+  function togglePlannedItemsPanel(kind: PlannedItemKind) {
+    setPlannedItemsPanel((current) => current === kind ? null : kind);
+    setPlannedItemForm(null);
+    setPlannedItemMessage("");
   }
   const [recurringItems, setRecurringItems] = useState(initialRecurringItems);
   const [plannedItemForm, setPlannedItemForm] = useState<PlannedItemKind | null>(null);
@@ -494,6 +492,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
         setBudgetMessage(`Limit za ${label} troškove umanjen je za ${formatMoney(result.item.amount)} €. Novi limit je ${formatMoney(result.limits[category])} €.`);
       }
       setPlannedItemForm(null);
+      setPlannedItemsPanel(null);
       formElement.reset();
     } else {
       setPlannedItemMessage(result.message);
@@ -690,25 +689,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
             <p className="capitalize text-[11px] font-semibold text-zinc-400 md:text-[12px]">{currentPeriod}</p>
             <h1 className="text-[19px] font-bold tracking-tight text-zinc-900 md:text-[21px]">{activeNav}</h1>
           </div>
-          <div className={cn("flex items-center gap-2", activeNav === "Pregled" && "grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_40px] items-center md:flex md:w-auto")}>
-            {activeNav === "Pregled" && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (editingBudget) {
-                    setEditingBudget(false);
-                    setCashTransferOpen(false);
-                  } else {
-                    setEditingBudget(true);
-                    setBudgetMessage("");
-                  }
-                }}
-                disabled={budgetSaving || plannedItemSaving}
-                className={cn("inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-2 py-2 text-[10px] leading-tight font-bold shadow-sm transition disabled:opacity-60 sm:px-4 sm:text-sm", activeNav === "Pregled" && "w-full whitespace-nowrap md:w-auto md:flex-none", editingBudget ? "bg-[#31724a] text-white hover:bg-[#285f3e]" : "bg-[#202124] text-white hover:bg-[#34363a]")}
-              >
-                {editingBudget ? "Završi unos" : <><Plus size={14} aria-hidden /> Dodaci i rezervacije</>}
-              </button>
-            )}
+          <div className={cn("flex items-center gap-2", activeNav === "Pregled" && "grid w-full grid-cols-[minmax(0,1fr)_40px] items-center md:flex md:w-auto")}>
             <button
               onClick={() => { setNewTransactionType("expense"); setTransactionTitle(""); setTitleSuggestionsOpen(false); setFormError(""); setIsModalOpen(true); }}
               className={cn("ml-1 flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-zinc-900 text-[13px] font-bold text-white shadow-lg shadow-zinc-900/15 transition hover:bg-zinc-800 active:scale-95 sm:w-auto sm:px-4", activeNav === "Pregled" && "ml-0 w-full text-[10px] sm:text-sm md:ml-1 md:w-auto md:flex-none")}
@@ -743,15 +724,6 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                     <button type="button" disabled={budgetSaving} onClick={() => setAllocateSurplusOpen(false)} className="mt-2 min-h-10 w-full rounded-xl border border-blue-200 bg-white px-2 text-xs font-bold text-blue-950 disabled:opacity-50">Otkaži</button>
                   </div>
                 ) : undefined} />
-              {editingBudget && (
-                <section aria-label="Unos stanja i plana" className="col-span-2 min-w-0 space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 md:p-6">
-                  <div className="grid gap-3 border-t border-[#e7e8ea] pt-4 md:grid-cols-2">
-                    <PlannedItemsCard title="Dodaci" subtitle="Sigurni budući prilivi" kind="addition" items={plannedItems} total={additionsTotal} formOpen={plannedItemForm === "addition"} saving={plannedItemSaving} onToggleForm={() => { setPlannedItemForm(plannedItemForm === "addition" ? null : "addition"); setPlannedItemMessage(""); }} onSubmit={addPlannedItem} onEdit={editPlannedItem} onDelete={removePlannedItem} onAddToCash={addToCash} onAddToOtp={addToOtp} />
-                    <PlannedItemsCard title="Očekivani troškovi" subtitle="Umanjuju izabrani mjesečni limit" kind="expectedExpense" items={plannedItems} total={expectedExpensesTotal} formOpen={plannedItemForm === "expectedExpense"} saving={plannedItemSaving} onToggleForm={() => { setPlannedItemForm(plannedItemForm === "expectedExpense" ? null : "expectedExpense"); setPlannedItemMessage(""); }} onSubmit={addPlannedItem} onEdit={editPlannedItem} onDelete={removePlannedItem} />
-                  </div>
-                  {plannedItemMessage && <p role="alert" className="rounded-xl bg-[#f7eeee] px-4 py-3 text-sm text-[#9b3d3d]">{plannedItemMessage}</p>}
-                </section>
-              )}
               {budgetMessage && <p role="status" className="col-span-2 text-sm">{budgetMessage}</p>}
               <SummaryCard title="OTP kartica" value={`${otpBalance < 0 ? "−" : ""}${formatMoney(otpBalance)} €`} icon={<Landmark size={18} />} trend="Stanje na računu"
                 onClick={() => toggleQuickBalanceEditor("otp", otpBalance)} expanded={quickBalanceField === "otp"}
@@ -811,9 +783,23 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                     )}
                   </>
                 ) : undefined} />
-              <SummaryCard title="Dodaci" value={`${formatMoney(additionsTotal)} €`} icon={<ArrowDownLeft size={18} />} trend="Sigurni budući prilivi" onClick={() => openPlannedDetails("addition")} />
+              <SummaryCard title="Dodaci" value={`${formatMoney(additionsTotal)} €`} icon={<ArrowDownLeft size={18} />} trend="Sigurni budući prilivi"
+                onClick={() => togglePlannedItemsPanel("addition")} expanded={plannedItemsPanel === "addition"}
+                editor={plannedItemsPanel === "addition" ? (
+                  <div className="mt-3">
+                    <PlannedItemsCard title="Dodaci" subtitle="Sigurni budući prilivi" kind="addition" items={plannedItems} total={additionsTotal} formOpen={plannedItemForm === "addition"} saving={plannedItemSaving} onToggleForm={() => { setPlannedItemForm(plannedItemForm === "addition" ? null : "addition"); setPlannedItemMessage(""); }} onClose={() => { setPlannedItemsPanel(null); setPlannedItemForm(null); setPlannedItemMessage(""); }} onSubmit={addPlannedItem} onEdit={editPlannedItem} onDelete={removePlannedItem} onAddToCash={addToCash} onAddToOtp={addToOtp} />
+                    {plannedItemMessage && <p role="alert" className="mt-2 rounded-xl bg-[#f7eeee] px-4 py-3 text-sm text-[#9b3d3d]">{plannedItemMessage}</p>}
+                  </div>
+                ) : undefined} />
               <SummaryCard title="Mjesečni troškovi" value={`${formatMoney(monthlyExpensesTotal)} €`} icon={<Target size={18} />} trend={`${formatMoney(fixedExpensesTotal)} € fiksni + ${formatMoney(subscriptionsTotal)} € pretplate`} />
-              <SummaryCard title="Očekivani troškovi" value={`${formatMoney(expectedExpensesTotal)} €`} icon={<ArrowUpRight size={18} />} trend="Umanjuju mjesečne limite" onClick={() => openPlannedDetails("expectedExpense")} />
+              <SummaryCard title="Očekivani troškovi" value={`${formatMoney(expectedExpensesTotal)} €`} icon={<ArrowUpRight size={18} />} trend="Umanjuju mjesečne limite"
+                onClick={() => togglePlannedItemsPanel("expectedExpense")} expanded={plannedItemsPanel === "expectedExpense"}
+                editor={plannedItemsPanel === "expectedExpense" ? (
+                  <div className="mt-3">
+                    <PlannedItemsCard title="Očekivani troškovi" subtitle="Umanjuju izabrani mjesečni limit" kind="expectedExpense" items={plannedItems} total={expectedExpensesTotal} formOpen={plannedItemForm === "expectedExpense"} saving={plannedItemSaving} onToggleForm={() => { setPlannedItemForm(plannedItemForm === "expectedExpense" ? null : "expectedExpense"); setPlannedItemMessage(""); }} onClose={() => { setPlannedItemsPanel(null); setPlannedItemForm(null); setPlannedItemMessage(""); }} onSubmit={addPlannedItem} onEdit={editPlannedItem} onDelete={removePlannedItem} />
+                    {plannedItemMessage && <p role="alert" className="mt-2 rounded-xl bg-[#f7eeee] px-4 py-3 text-sm text-[#9b3d3d]">{plannedItemMessage}</p>}
+                  </div>
+                ) : undefined} />
             </section>
 
             <section className="mt-3 md:mt-4">
@@ -964,37 +950,6 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
         ))}
       </nav>
 
-      <dialog ref={plannedDetailsDialog} aria-labelledby="planned-details-title"
-        className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-5 text-zinc-900 shadow-2xl backdrop:bg-zinc-950/45">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="planned-details-title" className="text-lg font-bold">
-            {plannedDetailsKind === "addition" ? "Dodaci" : "Očekivani troškovi"}
-          </h2>
-          <button type="button" aria-label="Zatvori detalje" onClick={() => plannedDetailsDialog.current?.close()}
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-600"><X size={18} aria-hidden /></button>
-        </div>
-        {plannedDetailsItems.length ? (
-          <ul className="mt-3 divide-y divide-zinc-200">
-            {plannedDetailsItems.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-3 text-sm">
-                <div className="min-w-0 flex-1 break-words">
-                  <p className="font-medium">{item.description}</p>
-                  {item.kind === "expectedExpense" && (
-                    <p className="mt-1 text-xs text-zinc-600">
-                      {item.expenseCategory === "household" ? "Kućni limit" : item.expenseCategory === "personal" ? "Lični limit" : "Limit nije odabran"}
-                    </p>
-                  )}
-                </div>
-                <strong className="shrink-0 tabular-nums">{formatMoney(item.amount)} €</strong>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="py-4 text-sm text-zinc-600">Još nema unesenih stavki.</p>}
-        <div className="flex justify-between gap-3 border-t border-zinc-200 pt-3 text-sm font-bold">
-          <span>Ukupno</span>
-          <span>{formatMoney(plannedDetailsKind === "addition" ? additionsTotal : expectedExpensesTotal)} €</span>
-        </div>
-      </dialog>
       <dialog ref={passwordDialog} aria-labelledby="password-dialog-title"
         onCancel={(event) => { if (passwordSaving || passkeySaving) event.preventDefault(); }}
         onClose={() => passwordDialog.current?.querySelector("form")?.reset()}
@@ -1142,6 +1097,7 @@ interface PlannedItemsCardProps {
   formOpen: boolean;
   saving: boolean;
   onToggleForm: () => void;
+  onClose: () => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>, kind: PlannedItemKind) => Promise<void>;
   onEdit: (event: React.FormEvent<HTMLFormElement>, item: PlannedItem) => Promise<void>;
   onDelete: (item: PlannedItem) => Promise<void>;
@@ -1149,7 +1105,7 @@ interface PlannedItemsCardProps {
   onAddToOtp?: (item: PlannedItem) => Promise<void>;
 }
 
-function PlannedItemsCard({ title, subtitle, kind, items, total, formOpen, saving, onToggleForm, onSubmit, onEdit, onDelete, onAddToCash, onAddToOtp }: PlannedItemsCardProps) {
+function PlannedItemsCard({ title, subtitle, kind, items, total, formOpen, saving, onToggleForm, onClose, onSubmit, onEdit, onDelete, onAddToCash, onAddToOtp }: PlannedItemsCardProps) {
   const visibleItems = items.filter((item) => item.kind === kind);
 
   return (
@@ -1159,9 +1115,14 @@ function PlannedItemsCard({ title, subtitle, kind, items, total, formOpen, savin
           <h2 className="text-base font-bold sm:text-lg">{title}</h2>
           <p className="mt-1 text-sm text-[#8d9196]">{subtitle}</p>
         </div>
-        <button type="button" onClick={onToggleForm} className="flex h-11 shrink-0 items-center gap-2 rounded-lg border border-[#dfe1e3] px-4 text-sm font-bold">
-          <Plus size={18} /> {formOpen ? "Otkaži" : "Dodaj"}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={onToggleForm} aria-label={formOpen ? "Otkaži dodavanje stavke" : "Dodaj stavku"} title={formOpen ? "Otkaži dodavanje" : "Dodaj stavku"} className="grid size-11 place-items-center rounded-lg border border-[#dfe1e3] text-sm font-bold">
+            {formOpen ? <X size={18} aria-hidden /> : <Plus size={18} aria-hidden />}
+          </button>
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Zatvori podtab" title="Zatvori podtab" className="grid size-11 place-items-center rounded-lg border border-zinc-200 text-zinc-600 disabled:opacity-50">
+            <X size={18} aria-hidden />
+          </button>
+        </div>
       </div>
 
       {formOpen && (
