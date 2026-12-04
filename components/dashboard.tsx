@@ -767,7 +767,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                         <button type="submit" aria-label="Sačuvaj stanje keša" title={budgetSaving ? "Čuvanje…" : "Sačuvaj"} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl bg-zinc-900 px-1 text-xs font-bold text-white disabled:opacity-50"><Save size={17} aria-hidden /></button>
                         <button type="button" aria-label="Otkaži izmjenu keša" title="Otkaži" onClick={() => { setQuickBalanceField(null); setCashTransferOpen(false); }} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl border border-zinc-200 px-1 text-xs font-bold disabled:opacity-50"><X size={17} aria-hidden /></button>
                         <button type="button" aria-label="Otvori prenos keša na OTP" aria-expanded={cashTransferOpen} onClick={() => setCashTransferOpen((open) => !open)} disabled={budgetSaving || maxCashTransfer === 0}
-                          title="Prenesi keš na OTP" className="flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-emerald-700 px-1 text-[10px] font-bold text-white disabled:opacity-50 sm:text-xs"><ArrowRightLeft size={15} aria-hidden /> Keš na OTP</button>
+                          title="Prenesi keš na OTP" className="flex min-h-10 items-center justify-center gap-0.5 whitespace-nowrap rounded-xl bg-emerald-700 px-0 text-[9px] font-bold text-white disabled:opacity-50 sm:gap-1 sm:px-1 sm:text-xs"><ArrowRightLeft size={14} aria-hidden /><span className="sm:hidden">OTP</span><span className="hidden sm:inline">Keš na OTP</span></button>
                       </div>
                     </form>
                     {cashTransferOpen && (
