@@ -2,6 +2,7 @@
 
 import {
   ArrowDownLeft,
+  ArrowRightLeft,
   ArrowUpRight,
   ChevronRight,
   Home,
@@ -721,7 +722,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                       <button type="button" disabled={budgetSaving} onClick={() => availableAfterPlans > 0 ? allocateSurplus("household") : reduceLimitForDeficit("household")} className="min-h-11 rounded-xl bg-blue-700 px-2 text-xs font-bold text-white disabled:opacity-50">Kućni troškovi</button>
                       <button type="button" disabled={budgetSaving} onClick={() => availableAfterPlans > 0 ? allocateSurplus("personal") : reduceLimitForDeficit("personal")} className="min-h-11 rounded-xl bg-blue-700 px-2 text-xs font-bold text-white disabled:opacity-50">Lični troškovi</button>
                     </div>
-                    <button type="button" disabled={budgetSaving} onClick={() => setAllocateSurplusOpen(false)} className="mt-2 min-h-10 w-full rounded-xl border border-blue-200 bg-white px-2 text-xs font-bold text-blue-950 disabled:opacity-50">Otkaži</button>
+                    <button type="button" aria-label="Otkaži raspodjelu viška ili manjka" title="Otkaži" disabled={budgetSaving} onClick={() => setAllocateSurplusOpen(false)} className="mt-2 grid min-h-10 w-full place-items-center rounded-xl border border-blue-200 bg-white px-2 text-xs font-bold text-blue-950 disabled:opacity-50"><X size={17} aria-hidden /></button>
                   </div>
                 ) : undefined} />
               {budgetMessage && <p role="status" className="col-span-2 text-sm">{budgetMessage}</p>}
@@ -734,8 +735,8 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                         className="mt-2 h-11 w-full min-w-0 rounded-xl border border-zinc-200 bg-white px-2 text-[16px] outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-50 sm:h-12 sm:px-3 sm:text-sm" />
                     </label>
                     <div className="mt-2 grid grid-cols-2 gap-2">
-                      <button type="submit" disabled={budgetSaving} className="min-h-10 rounded-xl bg-zinc-900 px-2 text-xs font-bold text-white disabled:opacity-50">{budgetSaving ? "Čuvanje…" : "Sačuvaj"}</button>
-                      <button type="button" onClick={() => setQuickBalanceField(null)} disabled={budgetSaving} className="min-h-10 rounded-xl border border-zinc-200 px-2 text-xs font-bold disabled:opacity-50">Otkaži</button>
+                      <button type="submit" aria-label="Sačuvaj stanje OTP kartice" title={budgetSaving ? "Čuvanje…" : "Sačuvaj"} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl bg-zinc-900 px-2 text-xs font-bold text-white disabled:opacity-50"><Save size={17} aria-hidden /></button>
+                      <button type="button" aria-label="Otkaži izmjenu OTP stanja" title="Otkaži" onClick={() => setQuickBalanceField(null)} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl border border-zinc-200 px-2 text-xs font-bold disabled:opacity-50"><X size={17} aria-hidden /></button>
                     </div>
                   </form>
                 ) : undefined} />
@@ -748,8 +749,8 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                         className="mt-2 h-11 w-full min-w-0 rounded-xl border border-zinc-200 bg-white px-2 text-[16px] outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-50 sm:h-12 sm:px-3 sm:text-sm" />
                     </label>
                     <div className="mt-2 grid grid-cols-2 gap-2">
-                      <button type="submit" disabled={budgetSaving} className="min-h-10 rounded-xl bg-zinc-900 px-2 text-xs font-bold text-white disabled:opacity-50">{budgetSaving ? "Čuvanje…" : "Sačuvaj"}</button>
-                      <button type="button" onClick={() => setQuickBalanceField(null)} disabled={budgetSaving} className="min-h-10 rounded-xl border border-zinc-200 px-2 text-xs font-bold disabled:opacity-50">Otkaži</button>
+                      <button type="submit" aria-label="Sačuvaj stanje NLB kartice" title={budgetSaving ? "Čuvanje…" : "Sačuvaj"} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl bg-zinc-900 px-2 text-xs font-bold text-white disabled:opacity-50"><Save size={17} aria-hidden /></button>
+                      <button type="button" aria-label="Otkaži izmjenu NLB stanja" title="Otkaži" onClick={() => setQuickBalanceField(null)} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl border border-zinc-200 px-2 text-xs font-bold disabled:opacity-50"><X size={17} aria-hidden /></button>
                     </div>
                   </form>
                 ) : undefined} />
@@ -762,11 +763,11 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                         <input name="balance" type="number" inputMode="decimal" required min="0" max="9999999999.99" step="0.01" value={quickBalanceValue} onChange={(event) => setQuickBalanceValue(event.target.value)} autoFocus disabled={budgetSaving}
                           className="mt-2 h-11 w-full min-w-0 rounded-xl border border-zinc-200 bg-white px-2 text-[16px] outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-50 sm:h-12 sm:px-3 sm:text-sm" />
                       </label>
-                      <div className="mt-2 grid grid-cols-2 gap-2">
-                        <button type="submit" disabled={budgetSaving} className="min-h-10 rounded-xl bg-zinc-900 px-2 text-xs font-bold text-white disabled:opacity-50">{budgetSaving ? "Čuvanje…" : "Sačuvaj"}</button>
-                        <button type="button" onClick={() => { setQuickBalanceField(null); setCashTransferOpen(false); }} disabled={budgetSaving} className="min-h-10 rounded-xl border border-zinc-200 px-2 text-xs font-bold disabled:opacity-50">Otkaži</button>
+                      <div className="mt-2 grid grid-cols-3 gap-2">
+                        <button type="submit" aria-label="Sačuvaj stanje keša" title={budgetSaving ? "Čuvanje…" : "Sačuvaj"} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl bg-zinc-900 px-1 text-xs font-bold text-white disabled:opacity-50"><Save size={17} aria-hidden /></button>
+                        <button type="button" aria-label="Otkaži izmjenu keša" title="Otkaži" onClick={() => { setQuickBalanceField(null); setCashTransferOpen(false); }} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl border border-zinc-200 px-1 text-xs font-bold disabled:opacity-50"><X size={17} aria-hidden /></button>
                         <button type="button" aria-label="Otvori prenos keša na OTP" aria-expanded={cashTransferOpen} onClick={() => setCashTransferOpen((open) => !open)} disabled={budgetSaving || maxCashTransfer === 0}
-                          className="col-span-2 min-h-10 rounded-xl bg-emerald-700 px-2 text-xs font-bold text-white disabled:opacity-50">Prenesi dio keša na OTP</button>
+                          title="Prenesi keš na OTP" className="flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-emerald-700 px-1 text-[10px] font-bold text-white disabled:opacity-50 sm:text-xs"><ArrowRightLeft size={15} aria-hidden /> Keš na OTP</button>
                       </div>
                     </form>
                     {cashTransferOpen && (
@@ -776,7 +777,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                             className="mt-2 h-11 w-full min-w-0 rounded-xl border border-zinc-200 bg-white px-2 text-[16px] outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-50 sm:px-3 sm:text-sm" />
                         </label>
                         <div className="grid grid-cols-2 gap-2">
-                          <button type="button" onClick={() => setCashTransferOpen(false)} disabled={budgetSaving} className="min-h-10 rounded-xl border border-zinc-200 px-2 text-xs font-bold disabled:opacity-50">Otkaži</button>
+                          <button type="button" aria-label="Otkaži prenos keša" title="Otkaži" onClick={() => setCashTransferOpen(false)} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl border border-zinc-200 px-2 text-xs font-bold disabled:opacity-50"><X size={17} aria-hidden /></button>
                           <button type="submit" disabled={budgetSaving || maxCashTransfer === 0} className="min-h-10 rounded-xl bg-emerald-700 px-2 text-xs font-bold text-white disabled:opacity-50">{budgetSaving ? "Čuvanje…" : "Prenesi"}</button>
                         </div>
                       </form>
@@ -785,6 +786,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                 ) : undefined} />
               <SummaryCard title="Dodaci" value={`${formatMoney(additionsTotal)} €`} icon={<ArrowDownLeft size={18} />} trend="Sigurni budući prilivi"
                 onClick={() => togglePlannedItemsPanel("addition")} expanded={plannedItemsPanel === "addition"}
+                className={plannedItemsPanel === "addition" ? "col-span-2" : undefined}
                 editor={plannedItemsPanel === "addition" ? (
                   <div className="mt-3">
                     <PlannedItemsCard title="Dodaci" subtitle="Sigurni budući prilivi" kind="addition" items={plannedItems} total={additionsTotal} formOpen={plannedItemForm === "addition"} saving={plannedItemSaving} onToggleForm={() => { setPlannedItemForm(plannedItemForm === "addition" ? null : "addition"); setPlannedItemMessage(""); }} onClose={() => { setPlannedItemsPanel(null); setPlannedItemForm(null); setPlannedItemMessage(""); }} onSubmit={addPlannedItem} onEdit={editPlannedItem} onDelete={removePlannedItem} onAddToCash={addToCash} onAddToOtp={addToOtp} />
@@ -794,6 +796,7 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
               <SummaryCard title="Mjesečni troškovi" value={`${formatMoney(monthlyExpensesTotal)} €`} icon={<Target size={18} />} trend={`${formatMoney(fixedExpensesTotal)} € fiksni + ${formatMoney(subscriptionsTotal)} € pretplate`} />
               <SummaryCard title="Očekivani troškovi" value={`${formatMoney(expectedExpensesTotal)} €`} icon={<ArrowUpRight size={18} />} trend="Umanjuju mjesečne limite"
                 onClick={() => togglePlannedItemsPanel("expectedExpense")} expanded={plannedItemsPanel === "expectedExpense"}
+                className={plannedItemsPanel === "expectedExpense" ? "col-span-2" : undefined}
                 editor={plannedItemsPanel === "expectedExpense" ? (
                   <div className="mt-3">
                     <PlannedItemsCard title="Očekivani troškovi" subtitle="Umanjuju izabrani mjesečni limit" kind="expectedExpense" items={plannedItems} total={expectedExpensesTotal} formOpen={plannedItemForm === "expectedExpense"} saving={plannedItemSaving} onToggleForm={() => { setPlannedItemForm(plannedItemForm === "expectedExpense" ? null : "expectedExpense"); setPlannedItemMessage(""); }} onClose={() => { setPlannedItemsPanel(null); setPlannedItemForm(null); setPlannedItemMessage(""); }} onSubmit={addPlannedItem} onEdit={editPlannedItem} onDelete={removePlannedItem} />
@@ -840,8 +843,8 @@ export default function Dashboard({ initialTransactions, initialBudget, initialP
                                 className="mt-2 h-12 w-full rounded-xl border-2 border-[#cfd3d6] bg-white px-3 text-lg font-extrabold tracking-tight outline-none focus:border-[#6f8173] disabled:opacity-60" />
                             </label>
                             <div className="mt-2 grid grid-cols-2 gap-2">
-                              <button type="submit" disabled={budgetSaving} className="min-h-10 rounded-xl bg-zinc-900 px-3 text-sm font-bold text-white disabled:opacity-50">{budgetSaving ? "Čuvanje…" : "Sačuvaj"}</button>
-                              <button type="button" onClick={() => setEditingLimitField(null)} disabled={budgetSaving} className="min-h-10 rounded-xl border border-zinc-200 px-3 text-sm font-bold disabled:opacity-50">Otkaži</button>
+                              <button type="submit" aria-label="Sačuvaj mjesečni limit" title={budgetSaving ? "Čuvanje…" : "Sačuvaj"} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl bg-zinc-900 px-3 text-sm font-bold text-white disabled:opacity-50"><Save size={17} aria-hidden /></button>
+                              <button type="button" aria-label="Otkaži izmjenu mjesečnog limita" title="Otkaži" onClick={() => setEditingLimitField(null)} disabled={budgetSaving} className="grid min-h-10 place-items-center rounded-xl border border-zinc-200 px-3 text-sm font-bold disabled:opacity-50"><X size={17} aria-hidden /></button>
                             </div>
                           </form>
                         ) : undefined}
@@ -1086,6 +1089,7 @@ interface SummaryCardProps {
   onClick?: () => void;
   expanded?: boolean;
   editor?: React.ReactNode;
+  className?: string;
 }
 
 interface PlannedItemsCardProps {
@@ -1146,15 +1150,10 @@ function PlannedItemsCard({ title, subtitle, kind, items, total, formOpen, savin
         {visibleItems.length === 0 ? (
           <p className="py-5 text-base text-[#9a9da2]">Još nema unesenih stavki.</p>
         ) : visibleItems.map((item) => (
-          <form key={item.id} onSubmit={(event) => onEdit(event, item)} className={cn(
-            "grid grid-cols-2 items-end gap-x-2 gap-y-2 py-3 min-[360px]:gap-1",
-            onAddToCash
-              ? "min-[360px]:grid-cols-[minmax(0,1fr)_72px_repeat(3,40px)] sm:grid-cols-[minmax(0,1fr)_84px_repeat(3,40px)] md:grid-cols-[minmax(0,1fr)_72px_repeat(3,40px)] lg:grid-cols-[minmax(0,1fr)_96px_repeat(3,44px)]"
-              : "min-[360px]:grid-cols-[minmax(0,1fr)_76px_40px_40px] sm:grid-cols-[minmax(0,1fr)_88px_40px_40px] md:grid-cols-[minmax(0,1fr)_76px_40px_40px] lg:grid-cols-[minmax(0,1fr)_96px_44px_44px]",
-          )}>
+          <form key={item.id} onSubmit={(event) => onEdit(event, item)} className="grid grid-cols-2 items-end gap-x-2 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_96px_auto]">
             <label className="min-w-0 text-[10px] font-semibold text-zinc-600 sm:text-xs">Opis<input name="description" required maxLength={120} defaultValue={item.description} className="mt-1 h-10 w-full min-w-0 rounded-lg border border-zinc-200 px-1.5 text-sm font-medium outline-none focus:border-emerald-600 sm:px-2 sm:text-base" /></label>
             <label className="min-w-0 text-[10px] font-semibold text-zinc-600 sm:text-xs">Iznos (€)<input name="amount" required type="number" inputMode="decimal" min="0.01" max="9999999999.99" step="0.01" defaultValue={item.amount} className="mt-1 h-10 w-full min-w-0 rounded-lg border border-zinc-200 px-1.5 text-sm font-bold outline-none focus:border-emerald-600 sm:px-2 sm:text-base" /></label>
-            <div className={cn("col-span-2 flex items-center justify-end gap-1", onAddToCash ? "min-[360px]:col-span-3" : "min-[360px]:col-span-2")}>
+            <div className="col-span-2 flex items-center justify-end gap-1 sm:col-span-1">
               <button disabled={saving} aria-label={`Sačuvaj ${item.description}`} title="Sačuvaj" className="grid h-10 w-10 place-items-center rounded-lg border border-zinc-200 text-zinc-700 transition active:scale-95 disabled:opacity-50 lg:h-11 lg:w-11"><Save size={18} /></button>
               {onAddToCash && <button type="button" onClick={() => onAddToCash(item)} disabled={saving} aria-label={`Pošalji u keš: ${item.description}`} title="Pošalji u keš"
                 className="grid h-10 w-10 place-items-center rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 lg:h-11 lg:w-11"><WalletCards size={18} aria-hidden /></button>}
@@ -1185,10 +1184,10 @@ function PlannedItemsCard({ title, subtitle, kind, items, total, formOpen, savin
   );
 }
 
-function SummaryCard({ title, value, icon, tone, trend, featured = false, onClick, expanded, editor }: SummaryCardProps) {
+function SummaryCard({ title, value, icon, tone, trend, featured = false, onClick, expanded, editor, className }: SummaryCardProps) {
   const colored = Boolean(tone);
   return (
-    <div className="min-w-0">
+    <div className={cn("min-w-0", className)}>
       <div className={cn(
         "relative min-h-[116px] min-w-0 rounded-2xl border p-3.5 shadow-[0_2px_12px_rgba(24,24,27,0.035)] transition sm:min-h-[132px] sm:p-5",
         featured && "min-h-[142px]",
